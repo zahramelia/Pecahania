@@ -454,115 +454,113 @@ const daftarLatihan = [
   }
 ];
 
+
 function App() {
-  
-const [halaman, setHalaman] = useState('home')
-const [materiAktif, setMateriAktif] = useState(null)
-const [jawabanDitampilkan, setJawabanDitampilkan] = useState(false)
-const [pilihanSiswa, setPilihanSiswa] = useState(null)
-const [hasilDiperiksa, setHasilDiperiksa] = useState(false)
-const [skor, setSkor] = useState(0)
-const [nomorSoal, setNomorSoal] = useState(0)
-const [jawabanUmum, setJawabanUmum] = useState(null)
-const [sudahDiperiksa, setSudahDiperiksa] = useState(false)
-const [skorLatihan, setSkorLatihan] = useState(0)
-const [latihanSelesai, setLatihanSelesai] = useState(false)
-const [pesanAI, setPesanAI] = useState('')
-const [riwayatAI, setRiwayatAI] = useState([])
-const [sedangMemuatAI, setSedangMemuatAI] = useState(false)
+  const [halaman, setHalaman] = useState('dashboard')
+  const [materiAktif, setMateriAktif] = useState(null)
+  const [jawabanDitampilkan, setJawabanDitampilkan] = useState(false)
+  const [pilihanSiswa, setPilihanSiswa] = useState(null)
+  const [hasilDiperiksa, setHasilDiperiksa] = useState(false)
+  const [skor, setSkor] = useState(0)
+  const [nomorSoal, setNomorSoal] = useState(0)
+  const [jawabanUmum, setJawabanUmum] = useState(null)
+  const [sudahDiperiksa, setSudahDiperiksa] = useState(false)
+  const [skorLatihan, setSkorLatihan] = useState(0)
+  const [latihanSelesai, setLatihanSelesai] = useState(false)
+  const [pesanAI, setPesanAI] = useState('')
+  const [riwayatAI, setRiwayatAI] = useState([])
+  const [sedangMemuatAI, setSedangMemuatAI] = useState(false)
 
-function bukaMateri(materi) {
-  setMateriAktif(materi)
-  resetKuis()
-}
-
-function kembaliKeDaftar() {
-  setMateriAktif(null)
-  setJawabanDitampilkan(false)
-}
-
-function resetKuis() {
-  setPilihanSiswa(null)
-  setHasilDiperiksa(false)
-  setJawabanDitampilkan(false)
-}
-
-function mulaiLatihan() {
-  setNomorSoal(0)
-  setJawabanUmum(null)
-  setSudahDiperiksa(false)
-  setSkorLatihan(0)
-  setLatihanSelesai(false)
-}
-
-function periksaLatihan() {
-  if (jawabanUmum === null || sudahDiperiksa) return;
-
-  if (jawabanUmum === daftarLatihan[nomorSoal].kunci) {
-    setSkorLatihan(skorLatihan + 1)
+  function bukaMateri(materi) {
+    setMateriAktif(materi)
+    resetKuis()
   }
 
-  setSudahDiperiksa(true)
-}
+  function kembaliKeDaftar() {
+    setMateriAktif(null)
+    resetKuis()
+  }
 
-function lanjutSoal() {
-  if (nomorSoal === daftarLatihan.length - 1) {
-    setLatihanSelesai(true)
-  } else {
-    setNomorSoal(nomorSoal + 1)
+  function resetKuis() {
+    setPilihanSiswa(null)
+    setHasilDiperiksa(false)
+    setJawabanDitampilkan(false)
+  }
+
+  function mulaiLatihan() {
+    setNomorSoal(0)
     setJawabanUmum(null)
     setSudahDiperiksa(false)
+    setSkorLatihan(0)
+    setLatihanSelesai(false)
   }
-}
 
+  function periksaLatihan() {
+    if (jawabanUmum === null || sudahDiperiksa) return
 
-async function kirimPesanAI() {
-  if (!pesanAI.trim() || sedangMemuatAI) return
-
-  const pertanyaan = pesanAI.trim()
-
-  setRiwayatAI(prev => [
-    ...prev,
-    { tipe: 'user', teks: pertanyaan }
-  ])
-
-  setPesanAI('')
-  setSedangMemuatAI(true)
-
-  try {
-    const response = await fetch('http://127.0.0.1:8000/tanya', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        pesan: pertanyaan
-      })
-    })
-
-    if (!response.ok) {
-      throw new Error('Gagal menghubungi backend')
+    if (jawabanUmum === daftarLatihan[nomorSoal].kunci) {
+      setSkorLatihan(skorLatihan + 1)
     }
 
-    const data = await response.json()
-
-    setRiwayatAI(prev => [
-      ...prev,
-      { tipe: 'ai', teks: data.balasan }
-    ])
-
-  } catch (error) {
-    setRiwayatAI(prev => [
-      ...prev,
-      {
-        tipe: 'ai',
-        teks: 'Maaf, Pecahania belum bisa terhubung ke server. Pastikan backend sedang aktif, ya!'
-      }
-    ])
-  } finally {
-    setSedangMemuatAI(false)
+    setSudahDiperiksa(true)
   }
-}
+
+  function lanjutSoal() {
+    if (nomorSoal === daftarLatihan.length - 1) {
+      setLatihanSelesai(true)
+    } else {
+      setNomorSoal(nomorSoal + 1)
+      setJawabanUmum(null)
+      setSudahDiperiksa(false)
+    }
+  }
+
+  async function kirimPesanAI() {
+    if (!pesanAI.trim() || sedangMemuatAI) return
+
+    const pertanyaan = pesanAI.trim()
+
+    setRiwayatAI(prev => [
+      ...prev,
+      { tipe: 'user', teks: pertanyaan }
+    ])
+
+    setPesanAI('')
+    setSedangMemuatAI(true)
+
+    try {
+      const response = await fetch('http://127.0.0.1:8000/tanya', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          pesan: pertanyaan
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error('Gagal menghubungi backend')
+      }
+
+      const data = await response.json()
+
+      setRiwayatAI(prev => [
+        ...prev,
+        { tipe: 'ai', teks: data.balasan }
+      ])
+    } catch (error) {
+      setRiwayatAI(prev => [
+        ...prev,
+        {
+          tipe: 'ai',
+          teks: 'Maaf, Pecahania belum bisa terhubung ke server. Pastikan backend sedang aktif, ya!'
+        }
+      ])
+    } finally {
+      setSedangMemuatAI(false)
+    }
+  }
 
   return (
     <div className="app">
@@ -573,140 +571,154 @@ async function kirimPesanAI() {
         </div>
 
         <div className="nav-links">
-          <button onClick={() => setHalaman('home')}>Home</button>
-          <button onClick={() => setHalaman('dashboard')}>Dashboard</button>
           <button onClick={() => {
+            setHalaman('dashboard')
             setMateriAktif(null)
+          }}>
+            Dashboard
+          </button>
+
+          <button onClick={() => {
             setHalaman('materi')
-          }}>Materi</button>
-          <button onClick={() => setHalaman('ai')}>Tanya AI</button>
+            setMateriAktif(null)
+          }}>
+            Materi Pecahan
+          </button>
+
+          <button onClick={() => setHalaman('ai')}>
+            Tanya AI
+          </button>
+
+          <button onClick={() => {
+            mulaiLatihan()
+            setHalaman('latihan')
+          }}>
+            Latihan Seru
+          </button>
         </div>
 
-        <button className="login-button"
-          onClick={() => setHalaman('dashboard')}>
+        <button
+          className="login-button"
+          onClick={() => setHalaman('materi')}
+        >
           Mulai Belajar
         </button>
       </nav>
 
-      {halaman === 'home' && (
+      {/* DASHBOARD / HALAMAN UTAMA */}
+      {halaman === 'dashboard' && (
         <>
-          <main className="hero" id="home">
+          <main className="hero" id="dashboard">
             <section className="hero-text">
-              <span className="tagline">✦ Teman Belajar Matematika</span>
-              <h1>Belajar Pecahan
-                <span> Jadi Lebih Mudah!</span>
+              <span className="tagline">
+                ✦ RUANG BELAJARMU
+              </span>
+
+              <h1>
+                Halo, Pejuang Pecahan!
+                <span> Belajar Jadi Lebih Mudah!</span>
               </h1>
+
               <p>
                 Yuk, jelajahi dunia pecahan bersama Pecahania.
                 Belajar, berlatih, dan bertanya dengan cara
                 yang lebih menyenangkan.
               </p>
+
               <div className="hero-buttons">
-                <button className="start-button"
-                  onClick={() => setHalaman('dashboard')}>
+                <button
+                  className="start-button"
+                  onClick={() => {
+                    setMateriAktif(null)
+                    setHalaman('materi')
+                  }}
+                >
                   Mulai Belajar →
                 </button>
-                <button className="ask-button"
-                  onClick={() => setHalaman('ai')}>
+
+                <button
+                  className="ask-button"
+                  onClick={() => setHalaman('ai')}
+                >
                   Tanya AI ✨
                 </button>
               </div>
+
               <div className="hero-note">
                 ✨ Belajar pelan-pelan, pasti bisa!
               </div>
             </section>
 
-            
-<section className="hero-illustration">
-  <div className="illustration-card">
-    <div className="math-symbol">÷</div>
-    <div className="fraction">½</div>
-    <div className="math-symbol">+</div>
-    <div className="fraction pink">¾</div>
-    <div className="math-symbol">×</div>
-    <div className="illustration-caption">
-      Let's Learn Fractions!
-    </div>
-  </div>
-</section>
+            <section className="hero-illustration">
+              <div className="illustration-card">
+                <div className="math-symbol">÷</div>
+                <div className="fraction">½</div>
+                <div className="math-symbol">+</div>
+                <div className="fraction pink">¾</div>
+                <div className="math-symbol">×</div>
+                <div className="illustration-caption">
+                  Let's Learn Fractions!
+                </div>
+              </div>
+            </section>
           </main>
 
           <section className="features" id="fitur">
-            <h2>Belajar Jadi Lebih Seru!</h2>
-            <p>Semua yang kamu butuhkan ada di Pecahania.</p>
+            <h2>Mau Belajar Apa Hari Ini?</h2>
+            <p>Pilih kegiatan belajar yang ingin kamu lakukan.</p>
+
             <div className="feature-list">
-              <div className="feature-card">
+              <button
+                type="button"
+                className="feature-card"
+                onClick={() => {
+                  setMateriAktif(null)
+                  setHalaman('materi')
+                }}
+              >
                 <span>📚</span>
                 <h3>Materi Pecahan</h3>
-                <p>Pelajari pecahan dari dasar dengan mudah.</p>
-              </div>
-              <div className="feature-card">
+                <p>Pelajari konsep dan rumus pecahan dari dasar.</p>
+                <b>Pelajari materi →</b>
+              </button>
+
+              <button
+                type="button"
+                className="feature-card"
+                onClick={() => setHalaman('ai')}
+              >
                 <span>🤖</span>
                 <h3>Tanya AI</h3>
                 <p>Tanyakan kesulitanmu dan dapatkan penjelasan.</p>
-              </div>
-              <div className="feature-card">
+                <b>Mulai bertanya →</b>
+              </button>
+
+              <button
+                type="button"
+                className="feature-card"
+                onClick={() => {
+                  mulaiLatihan()
+                  setHalaman('latihan')
+                }}
+              >
                 <span>🎮</span>
                 <h3>Latihan Seru</h3>
                 <p>Uji pemahaman melalui latihan interaktif.</p>
-              </div>
+                <b>Mulai latihan →</b>
+              </button>
             </div>
           </section>
         </>
       )}
 
-      {halaman === 'dashboard' && (
-        <main className="dashboard">
-          <div className="dashboard-heading">
-            <span className="tagline">✦ RUANG BELAJARMU</span>
-            <h1>Halo, Pejuang Pecahan! 👋</h1>
-            <p>Siap belajar sesuatu yang baru hari ini?</p>
-          </div>
-
-          <div className="progress-card">
-            <h2>Perjalanan Belajarmu 🌷</h2>
-            <p>Terus belajar dan tingkatkan pemahamanmu!</p>
-            <div className="progress-bar">
-              <div className="progress-fill"></div>
-            </div>
-            <small>0% materi selesai</small>
-          </div>
-
-          <h2 className="dashboard-title">Mau Belajar Apa Hari Ini?</h2>
-          <div className="dashboard-grid">
-            <button className="dashboard-card"
-              onClick={() => setHalaman('materi')}>
-              <span>📚</span>
-              <h3>Materi Pecahan</h3>
-              <p>Pelajari konsep dan rumus pecahan.</p>
-              <b>Mulai belajar →</b>
-            </button>
-
-            <button className="dashboard-card"
-              onClick={() => setHalaman('ai')}>
-              <span>🤖</span>
-              <h3>Tanya AI</h3>
-              <p>Tanyakan hal yang belum kamu pahami.</p>
-              <b>Mulai bertanya →</b>
-            </button>
-
-            <button className="dashboard-card"
-              onClick={() => setHalaman('latihan')}>
-              <span>🎮</span>
-              <h3>Latihan Soal</h3>
-              <p>Uji kemampuanmu mengerjakan soal.</p>
-              <b>Mulai latihan →</b>
-            </button>
-          </div>
-        </main>
-      )}
-
+      {/* HALAMAN MATERI */}
       {halaman === 'materi' && (
         <main className="dashboard">
           {!materiAktif ? (
             <>
               <h1>Materi Operasi Pecahan 📚</h1>
               <p>Pilih materi yang ingin kamu pelajari.</p>
+
               <div className="dashboard-grid">
                 {daftarMateri.map((materi, index) => (
                   <button
@@ -750,7 +762,6 @@ async function kirimPesanAI() {
                     <li key={index}>{isi}</li>
                   ))}
                 </ol>
-
               </section>
 
               <section className="materi-kesimpulan">
@@ -783,267 +794,282 @@ async function kirimPesanAI() {
                 </div>
               </section>
 
+              <section className="latihan-materi">
+                <h2>🎯 Latihan Pemahaman</h2>
+                <p className="skor-belajar">
+                  ⭐ Skor jawaban benar: {skor}
+                </p>
 
-<section className="latihan-materi">
-  <h2>🎯 Latihan Pemahaman</h2>
-  <p className="skor-belajar">
-  ⭐ Skor jawaban benar: {skor}
-</p>
+                <p>{latihanMateri[materiAktif.judul].soal}</p>
 
-  <p>{latihanMateri[materiAktif.judul].soal}</p>
+                <div className="pilihan-jawaban">
+                  {latihanMateri[materiAktif.judul].pilihan.map((pilihan, index) => (
+                    <button
+                      key={index}
+                      className={`pilihan-btn ${
+                        pilihanSiswa === index ? 'terpilih' : ''
+                      } ${
+                        hasilDiperiksa &&
+                        index === latihanMateri[materiAktif.judul].kunci
+                          ? 'benar'
+                          : ''
+                      } ${
+                        hasilDiperiksa &&
+                        pilihanSiswa === index &&
+                        pilihanSiswa !== latihanMateri[materiAktif.judul].kunci
+                          ? 'salah'
+                          : ''
+                      }`}
+                      onClick={() => {
+                        if (!hasilDiperiksa) setPilihanSiswa(index)
+                      }}
+                      disabled={hasilDiperiksa}
+                    >
+                      {String.fromCharCode(65 + index)}. {pilihan}
+                    </button>
+                  ))}
+                </div>
 
-  <div className="pilihan-jawaban">
-    {latihanMateri[materiAktif.judul].pilihan.map((pilihan, index) => (
-      <button
-        key={index}
-        className={`pilihan-btn ${
-          pilihanSiswa === index ? 'terpilih' : ''
-        } ${
-          hasilDiperiksa && index === latihanMateri[materiAktif.judul].kunci
-            ? 'benar'
-            : ''
-        } ${
-          hasilDiperiksa &&
-          pilihanSiswa === index &&
-          pilihanSiswa !== latihanMateri[materiAktif.judul].kunci
-            ? 'salah'
-            : ''
-        }`}
-        onClick={() => {
-          if (!hasilDiperiksa) setPilihanSiswa(index)
-        }}
-        disabled={hasilDiperiksa}
-      >
-        {String.fromCharCode(65 + index)}. {pilihan}
-      </button>
-    ))}
-  </div>
+                {!hasilDiperiksa ? (
+                  <button
+                    onClick={() => {
+                      if (pilihanSiswa !== null) {
+                        setHasilDiperiksa(true)
 
-  {!hasilDiperiksa ? (
-    <button
-      onClick={() => {
-        if (pilihanSiswa !== null) {
-          setHasilDiperiksa(true)
-          if (pilihanSiswa === latihanMateri[materiAktif.judul].kunci) {
-            setSkor(skor + 1)
-          }
-        }
-      }}
-      disabled={pilihanSiswa === null}
-    >
-      Periksa Jawaban
-    </button>
-  ) : (
-    <div className="jawaban-latihan">
-      <h3>
-        {pilihanSiswa === latihanMateri[materiAktif.judul].kunci
-          ? '🎉 Jawaban Benar!'
-          : '💡 Belum Tepat, Yuk Pelajari Lagi!'}
-      </h3>
+                        if (pilihanSiswa === latihanMateri[materiAktif.judul].kunci) {
+                          setSkor(skor + 1)
+                        }
+                      }
+                    }}
+                    disabled={pilihanSiswa === null}
+                  >
+                    Periksa Jawaban
+                  </button>
+                ) : (
+                  <div className="jawaban-latihan">
+                    <h3>
+                      {pilihanSiswa === latihanMateri[materiAktif.judul].kunci
+                        ? '🎉 Jawaban Benar!'
+                        : '💡 Belum Tepat, Yuk Pelajari Lagi!'}
+                    </h3>
 
-      <p>
-        <strong>Jawaban benar:</strong>{' '}
-        {latihanMateri[materiAktif.judul].jawaban}
-      </p>
+                    <p>
+                      <strong>Jawaban benar:</strong>{' '}
+                      {latihanMateri[materiAktif.judul].jawaban}
+                    </p>
 
-      <h3>📖 Pembahasan</h3>
-      <p>{latihanMateri[materiAktif.judul].pembahasan}</p>
+                    <h3>📖 Pembahasan</h3>
+                    <p>{latihanMateri[materiAktif.judul].pembahasan}</p>
 
-      <button onClick={resetKuis}>
-        Coba Lagi
-      </button>
-    </div>
-  )}
-</section>
+                    <button onClick={resetKuis}>
+                      Coba Lagi
+                    </button>
+                  </div>
+                )}
+              </section>
 
-              <button className="btn-kembali"
-                onClick={kembaliKeDaftar}>
+              <button
+                className="btn-kembali"
+                onClick={kembaliKeDaftar}
+              >
                 ← Kembali ke Daftar Materi
               </button>
             </article>
           )}
         </main>
       )}
-   
-{halaman === 'ai' && (
-  <main className="dashboard">
-    <div className="ai-container">
-      <div className="ai-header">
-        <h1>🤖 Tanya AI Pecahania</h1>
-        <p>Teman belajar operasi bilangan pecahanmu!</p>
-      </div>
 
-      
-<div className="ai-chat">
-  {riwayatAI.length === 0 ? (
-    <div className="ai-welcome">
-      <h2>Halo! 👋</h2>
-      <p>Ada yang ingin kamu pelajari tentang pecahan?</p>
-      <p className="contoh-ai">
-        Contoh: Bagaimana cara menghitung 1/2 + 1/3?
-      </p>
-    </div>
-  ) : (
-    riwayatAI.map((pesan, index) => (
-      <div
-        key={index}
-        className={pesan.tipe === 'user' ? 'pesan-user' : 'pesan-ai'}
-      >
-        {pesan.teks}
-      </div>
-    ))
-  )}
-  {sedangMemuatAI && (
-  <div className="pesan-ai">
-    Pecahania sedang menyiapkan jawaban... 😊
-  </div>
-)}
-</div>
-
-<form
-  className="ai-input-area"
-  onSubmit={(e) => {
-    e.preventDefault()
-    kirimPesanAI()
-  }}
->
-  <input
-    type="text"
-    value={pesanAI}
-    onChange={(e) => setPesanAI(e.target.value)}
-    placeholder="Tulis pertanyaan tentang pecahan..."
-  />
-  <button type="submit" disabled={!pesanAI.trim()}>
-    Kirim ➤
-  </button>
-</form>
-
-<p className="ai-notice">
-  AI Pecahania sedang dalam tahap pengembangan.
-</p>
-</div>
-</main>
-)}
-
-{halaman === 'latihan' && (
-  <main className="dashboard">
-    <div className="kuis-container">
-      <h1>🎮 Petualangan Latihan Pecahan</h1>
-      <p>Uji pemahamanmu dari sembilan materi pecahan!</p>
-
-      {!latihanSelesai ? (
-        <>
-          <div className="kuis-info">
-            <span>Soal {nomorSoal + 1} dari {daftarLatihan.length}</span>
-            <span>⭐ Skor: {skorLatihan}</span>
-          </div>
-
-          <div className="progress-kuis">
-            <div
-              className="progress-kuis-fill"
-              style={{
-                width: `${((nomorSoal + 1) / daftarLatihan.length) * 100}%`
-              }}
-            />
-          </div>
-
-          <div className="soal-card">
-            <span className="label-materi">
-              {daftarLatihan[nomorSoal].materi}
-            </span>
-
-            <h2>{daftarLatihan[nomorSoal].soal}</h2>
-
-            <div className="pilihan-jawaban">
-              {daftarLatihan[nomorSoal].pilihan.map((pilihan, index) => (
-                <button
-                  key={index}
-                  className={`pilihan-btn ${
-                    jawabanUmum === index ? 'terpilih' : ''
-                  } ${
-                    sudahDiperiksa &&
-                    index === daftarLatihan[nomorSoal].kunci
-                      ? 'benar'
-                      : ''
-                  } ${
-                    sudahDiperiksa &&
-                    jawabanUmum === index &&
-                    jawabanUmum !== daftarLatihan[nomorSoal].kunci
-                      ? 'salah'
-                      : ''
-                  }`}
-                  onClick={() => {
-                    if (!sudahDiperiksa) setJawabanUmum(index)
-                  }}
-                  disabled={sudahDiperiksa}
-                >
-                  {String.fromCharCode(65 + index)}. {pilihan}
-                </button>
-              ))}
+      {/* HALAMAN TANYA AI */}
+      {halaman === 'ai' && (
+        <main className="dashboard">
+          <div className="ai-container">
+            <div className="ai-header">
+              <h1>🤖 Tanya AI Pecahania</h1>
+              <p>Teman belajar operasi bilangan pecahanmu!</p>
             </div>
 
-            {sudahDiperiksa && (
-              <div className="pembahasan-kuis">
+            <div className="ai-chat">
+              {riwayatAI.length === 0 ? (
+                <div className="ai-welcome">
+                  <h2>Halo! 👋</h2>
+                  <p>Ada yang ingin kamu pelajari tentang pecahan?</p>
+                  <p className="contoh-ai">
+                    Contoh: Bagaimana cara menghitung 1/2 + 1/3?
+                  </p>
+                </div>
+              ) : (
+                riwayatAI.map((pesan, index) => (
+                  <div
+                    key={index}
+                    className={pesan.tipe === 'user' ? 'pesan-user' : 'pesan-ai'}
+                  >
+                    {pesan.teks}
+                  </div>
+                ))
+              )}
+
+              {sedangMemuatAI && (
+                <div className="pesan-ai">
+                  Pecahania sedang menyiapkan jawaban... 😊
+                </div>
+              )}
+            </div>
+
+            <form
+              className="ai-input-area"
+              onSubmit={(e) => {
+                e.preventDefault()
+                kirimPesanAI()
+              }}
+            >
+              <input
+                type="text"
+                value={pesanAI}
+                onChange={(e) => setPesanAI(e.target.value)}
+                placeholder="Tulis pertanyaan tentang pecahan..."
+              />
+
+              <button type="submit" disabled={!pesanAI.trim()}>
+                Kirim ➤
+              </button>
+            </form>
+
+            <p className="ai-notice">
+              AI Pecahania sedang dalam tahap pengembangan.
+            </p>
+          </div>
+        </main>
+      )}
+
+      {/* HALAMAN LATIHAN */}
+      {halaman === 'latihan' && (
+        <main className="dashboard">
+          <div className="kuis-container">
+            <h1>🎮 Petualangan Latihan Pecahan</h1>
+            <p>Uji pemahamanmu dari sembilan materi pecahan!</p>
+
+            {!latihanSelesai ? (
+              <>
+                <div className="kuis-info">
+                  <span>
+                    Soal {nomorSoal + 1} dari {daftarLatihan.length}
+                  </span>
+                  <span>⭐ Skor: {skorLatihan}</span>
+                </div>
+
+                <div className="progress-kuis">
+                  <div
+                    className="progress-kuis-fill"
+                    style={{
+                      width: `${((nomorSoal + 1) / daftarLatihan.length) * 100}%`
+                    }}
+                  />
+                </div>
+
+                <div className="soal-card">
+                  <span className="label-materi">
+                    {daftarLatihan[nomorSoal].materi}
+                  </span>
+
+                  <h2>{daftarLatihan[nomorSoal].soal}</h2>
+
+                  <div className="pilihan-jawaban">
+                    {daftarLatihan[nomorSoal].pilihan.map((pilihan, index) => (
+                      <button
+                        key={index}
+                        className={`pilihan-btn ${
+                          jawabanUmum === index ? 'terpilih' : ''
+                        } ${
+                          sudahDiperiksa &&
+                          index === daftarLatihan[nomorSoal].kunci
+                            ? 'benar'
+                            : ''
+                        } ${
+                          sudahDiperiksa &&
+                          jawabanUmum === index &&
+                          jawabanUmum !== daftarLatihan[nomorSoal].kunci
+                            ? 'salah'
+                            : ''
+                        }`}
+                        onClick={() => {
+                          if (!sudahDiperiksa) setJawabanUmum(index)
+                        }}
+                        disabled={sudahDiperiksa}
+                      >
+                        {String.fromCharCode(65 + index)}. {pilihan}
+                      </button>
+                    ))}
+                  </div>
+
+                  {sudahDiperiksa && (
+                    <div className="pembahasan-kuis">
+                      <h3>
+                        {jawabanUmum === daftarLatihan[nomorSoal].kunci
+                          ? '🎉 Jawabanmu benar!'
+                          : '💡 Jawaban belum tepat'}
+                      </h3>
+                      <p>{daftarLatihan[nomorSoal].pembahasan}</p>
+                    </div>
+                  )}
+
+                  {!sudahDiperiksa ? (
+                    <button
+                      className="btn-kuis"
+                      onClick={periksaLatihan}
+                      disabled={jawabanUmum === null}
+                    >
+                      Periksa Jawaban
+                    </button>
+                  ) : (
+                    <button className="btn-kuis" onClick={lanjutSoal}>
+                      {nomorSoal === daftarLatihan.length - 1
+                        ? 'Lihat Hasil'
+                        : 'Soal Berikutnya →'}
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="hasil-kuis">
+                <h2>🏆 Latihan Selesai!</h2>
+                <p>Hebat! Kamu sudah menyelesaikan semua soal.</p>
+
+                <div className="nilai-kuis">
+                  {skorLatihan} / {daftarLatihan.length}
+                </div>
+
                 <h3>
-                  {jawabanUmum === daftarLatihan[nomorSoal].kunci
-                    ? '🎉 Jawabanmu benar!'
-                    : '💡 Jawaban belum tepat'}
+                  Nilai: {Math.round(
+                    (skorLatihan / daftarLatihan.length) * 100
+                  )}
                 </h3>
-                <p>{daftarLatihan[nomorSoal].pembahasan}</p>
+
+                <p>
+                  {skorLatihan === daftarLatihan.length
+                    ? 'Luar biasa! Semua jawabanmu benar!'
+                    : 'Terus berlatih, ya! Kamu pasti semakin mahir.'}
+                </p>
+
+                <button className="btn-kuis" onClick={mulaiLatihan}>
+                  🔄 Ulangi Latihan
+                </button>
               </div>
             )}
-
-            {!sudahDiperiksa ? (
-              <button
-                className="btn-kuis"
-                onClick={periksaLatihan}
-                disabled={jawabanUmum === null}
-              >
-                Periksa Jawaban
-              </button>
-            ) : (
-              <button className="btn-kuis" onClick={lanjutSoal}>
-                {nomorSoal === daftarLatihan.length - 1
-                  ? 'Lihat Hasil'
-                  : 'Soal Berikutnya →'}
-              </button>
-            )}
           </div>
-        </>
-      ) : (
-        <div className="hasil-kuis">
-          <h2>🏆 Latihan Selesai!</h2>
-          <p>Hebat! Kamu sudah menyelesaikan semua soal.</p>
-          <div className="nilai-kuis">
-            {skorLatihan} / {daftarLatihan.length}
-          </div>
-          <h3>
-            Nilai: {Math.round(
-              (skorLatihan / daftarLatihan.length) * 100
-            )}
-          </h3>
-          <p>
-            {skorLatihan === daftarLatihan.length
-              ? 'Luar biasa! Semua jawabanmu benar!'
-              : 'Terus berlatih, ya! Kamu pasti semakin mahir.'}
-          </p>
-          <button className="btn-kuis" onClick={mulaiLatihan}>
-            🔄 Ulangi Latihan
-          </button>
-        </div>
+        </main>
       )}
-    </div>
-  </main>
-)}
 
-      {halaman !== 'home' && (
+      {/* TOMBOL KEMBALI KE DASHBOARD */}
+      {halaman !== 'dashboard' && (
         <div className="back-home">
-          <button className="btn-kembali"
+          <button
+            className="btn-kembali"
             onClick={() => {
-              setHalaman('home')
+              setHalaman('dashboard')
               setMateriAktif(null)
-            }}>
-            ← Kembali ke Home
+            }}
+          >
+            ← Kembali ke Dashboard
           </button>
         </div>
       )}
@@ -1056,3 +1082,4 @@ async function kirimPesanAI() {
 }
 
 export default App
+

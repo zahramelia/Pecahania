@@ -1,16 +1,16 @@
 
-import os
 import re
 import math
 from fractions import Fraction
 
-from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from openai import OpenAI
 from pydantic import BaseModel
 
-load_dotenv()
+
+# ==========================================
+# 1. PENGATURAN APLIKASI
+# ==========================================
 
 app = FastAPI(
     title="Pecahania API",
@@ -25,15 +25,25 @@ app.add_middleware(
         "http://localhost:4173",
         "http://127.0.0.1:5173",
         "http://localhost:5173",
+        "https://pecahania.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+# ==========================================
+# 2. MODEL DATA
+# ==========================================
+
 class Pertanyaan(BaseModel):
     pesan: str
 
+
+# ==========================================
+# 3. HALAMAN UTAMA BACKEND
+# ==========================================
 
 @app.get("/")
 def beranda():
@@ -51,15 +61,38 @@ def cek_backend():
     }
 
 
+# ==========================================
+# 4. FUNGSI FORMAT PECAHAN
+# ==========================================
+
+def format_pecahan(pecahan):
+    if pecahan.denominator == 1:
+        return str(pecahan.numerator)
+
+    return f"{pecahan.numerator}/{pecahan.denominator}"
+
+
+# ==========================================
+# 5. MENGHITUNG OPERASI PECAHAN
+# ==========================================
 
 def hitung_pecahan(pertanyaan):
-    pola = r"(\d+/\d+)\s*([+\-*/:÷×])\s*(\d+/\d+)"
+
+    pola = (
+        r"(\d+\s*/\s*\d+)\s*"
+        r"([+×xX*÷:\/-])\s*"
+        r"(\d+\s*/\s*\d+)"
+    )
+
     hasil_cari = re.search(pola, pertanyaan)
 
     if not hasil_cari:
         return None
 
     angka1, operasi, angka2 = hasil_cari.groups()
+
+    angka1 = angka1.replace(" ", "")
+    angka2 = angka2.replace(" ", "")
 
     try:
         a = Fraction(angka1)
@@ -69,45 +102,57 @@ def hitung_pecahan(pertanyaan):
             hasil = a + b
             keterangan = "Penjumlahan pecahan"
 
-            if a.denominator == b.denominator:
-                langkah = (
-                    f"Penyebut kedua pecahan sudah sama, yaitu "
-                    f"{a.denominator}.\n"
-                    f"Jumlahkan pembilang: "
-                    f"{a.numerator} + {b.numerator}."
-                )
-            else:
-                kpk = math.lcm(a.denominator, b.denominator)
-                langkah = (
-                    f"1. Cari KPK dari {a.denominator} dan "
-                    f"{b.denominator}, yaitu {kpk}.\n"
-                    f"2. Ubah pecahan menjadi "
-                    f"{a.numerator * (kpk // a.denominator)}/{kpk} "
-                    f"dan {b.numerator * (kpk // b.denominator)}/{kpk}.\n"
-                    f"3. Jumlahkan pembilangnya."
-                )
+            kpk = math.lcm(a.denominator, b.denominator)
+
+            pembilang1 = a.numerator * (kpk // a.denominator)
+            pembilang2 = b.numerator * (kpk // b.denominator)
+
+            langkah = (
+                f"1. Cari KPK dari {a.denominator} dan "
+                f"{b.denominator}, yaitu {kpk}.\n"
+                f"2. Ubah pecahan pertama menjadi "
+                f"{pembilang1}/{kpk}.\n"
+                f"3. Ubah pecahan kedua menjadi "
+                f"{pembilang2}/{kpk}.\n"
+                f"4. Jumlahkan pembilangnya.\n"
+                f"   {pembilang1} + {pembilang2} = "
+                f"{pembilang1 + pembilang2}."
+            )
 
         elif operasi == "-":
             hasil = a - b
             keterangan = "Pengurangan pecahan"
+
             kpk = math.lcm(a.denominator, b.denominator)
+
+            pembilang1 = a.numerator * (kpk // a.denominator)
+            pembilang2 = b.numerator * (kpk // b.denominator)
+
             langkah = (
-                f"1. Samakan penyebut menggunakan KPK, yaitu {kpk}.\n"
-                f"2. Ubah pecahan menjadi "
-                f"{a.numerator * (kpk // a.denominator)}/{kpk} "
-                f"dan {b.numerator * (kpk // b.denominator)}/{kpk}.\n"
-                f"3. Kurangkan pembilangnya."
+                f"1. Cari KPK dari {a.denominator} dan "
+                f"{b.denominator}, yaitu {kpk}.\n"
+                f"2. Ubah pecahan pertama menjadi "
+                f"{pembilang1}/{kpk}.\n"
+                f"3. Ubah pecahan kedua menjadi "
+                f"{pembilang2}/{kpk}.\n"
+                f"4. Kurangkan pembilangnya.\n"
+                f"   {pembilang1} - {pembilang2} = "
+                f"{pembilang1 - pembilang2}."
             )
 
-        elif operasi in ("*", "×"):
+        elif operasi in ("×", "x", "X", "*"):
             hasil = a * b
             keterangan = "Perkalian pecahan"
+
             langkah = (
                 f"1. Kalikan pembilang: "
                 f"{a.numerator} × {b.numerator}.\n"
                 f"2. Kalikan penyebut: "
                 f"{a.denominator} × {b.denominator}.\n"
-                f"3. Sederhanakan hasilnya jika memungkinkan."
+                f"3. Hasilnya adalah "
+                f"{a.numerator * b.numerator}/"
+                f"{a.denominator * b.denominator}.\n"
+                f"4. Sederhanakan jika memungkinkan."
             )
 
         else:
@@ -116,25 +161,24 @@ def hitung_pecahan(pertanyaan):
 
             hasil = a / b
             keterangan = "Pembagian pecahan"
+
             langkah = (
-                f"1. Balik pecahan kedua, yaitu {b}.\n"
-                f"2. Ubah pembagian menjadi perkalian.\n"
-                f"3. Kalikan pembilang dan penyebut.\n"
-                f"4. Sederhanakan hasilnya jika memungkinkan."
+                f"1. Pertahankan pecahan pertama, yaitu {a}.\n"
+                f"2. Ubah tanda pembagian menjadi perkalian.\n"
+                f"3. Balik pecahan kedua menjadi "
+                f"{b.denominator}/{b.numerator}.\n"
+                f"4. Kalikan kedua pecahan.\n"
+                f"5. Sederhanakan hasilnya jika memungkinkan."
             )
 
-        hasil_akhir = (
-            str(hasil.numerator)
-            if hasil.denominator == 1
-            else f"{hasil.numerator}/{hasil.denominator}"
-        )
+        hasil_akhir = format_pecahan(hasil)
 
         return (
             "Yuk, kita kerjakan bersama!\n\n"
             f"Soal: {angka1} {operasi} {angka2}\n"
             f"Jenis operasi: {keterangan}\n\n"
             f"Langkah penyelesaian:\n{langkah}\n\n"
-            f"Hasil perhitungan: {hasil_akhir}\n\n"
+            f"Jadi, hasil perhitungannya adalah {hasil_akhir}.\n\n"
             "Semoga membantu memahami langkahnya!"
         )
 
@@ -142,7 +186,12 @@ def hitung_pecahan(pertanyaan):
         return "Maaf, format pecahannya belum dapat dihitung."
 
 
+# ==========================================
+# 6. MENYELESAIKAN SOAL CERITA
+# ==========================================
+
 def jawab_soal_cerita(pertanyaan):
+
     teks = pertanyaan.lower()
 
     pola_kue = (
@@ -153,11 +202,15 @@ def jawab_soal_cerita(pertanyaan):
     hasil_cari = re.search(pola_kue, teks)
 
     if hasil_cari:
+
         total = int(hasil_cari.group(1))
         dimakan = int(hasil_cari.group(2))
 
         if total <= 0 or dimakan > total:
-            return "Jumlah bagian pada soal tidak sesuai. Coba periksa kembali, ya!"
+            return (
+                "Jumlah bagian pada soal tidak sesuai. "
+                "Coba periksa kembali, ya!"
+            )
 
         sisa = total - dimakan
         pecahan_sisa = Fraction(sisa, total)
@@ -170,95 +223,219 @@ def jawab_soal_cerita(pertanyaan):
             "Penyelesaian:\n"
             f"1. Kurangkan seluruh bagian dengan bagian yang dimakan.\n"
             f"   {total} - {dimakan} = {sisa}\n"
-            f"2. Bagian yang tersisa adalah {sisa} dari {total} bagian.\n"
+            f"2. Bagian yang tersisa adalah {sisa} dari "
+            f"{total} bagian.\n"
             f"3. Pecahan sisanya = {sisa}/{total}.\n\n"
             f"Jadi, kue yang tersisa adalah "
-            f"{pecahan_sisa.numerator}/{pecahan_sisa.denominator}."
+            f"{format_pecahan(pecahan_sisa)}."
         )
 
     return None
 
 
+# ==========================================
+# 7. FUNGSI UTAMA ASISTEN PECAHANIA
+# ==========================================
+
 def jawab_dengan_python(pertanyaan):
+
     teks = pertanyaan.lower().strip()
 
-    # 0. Mengenali soal cerita
+    # 1. Mengenali soal cerita
     hasil_cerita = jawab_soal_cerita(pertanyaan)
 
     if hasil_cerita:
         return hasil_cerita
 
-    # 1. Menghitung operasi pecahan
+    # 2. Menghitung operasi pecahan langsung
     hasil_hitung = hitung_pecahan(teks)
 
     if hasil_hitung:
-        return (
-            "Yuk, kita kerjakan bersama!\n\n"
-            + hasil_hitung
-            + "\n\nSemoga membantu memahami langkahnya!"
-        )
+        return hasil_hitung
 
-    # 2. Pembilang dan penyebut
+    # 3. Pengurangan pecahan
     if any(kata in teks for kata in [
-        "pembilang", "angka atas", "angka bawah",
-        "bagian pecahan"
+        "pengurangan",
+        "mengurangkan",
+        "dikurangi",
+        "kurang pecahan",
     ]):
         return (
-            "Dalam pecahan terdapat dua bagian:\n\n"
-            "1. Pembilang adalah angka di atas garis pecahan.\n"
-            "2. Penyebut adalah angka di bawah garis pecahan.\n\n"
-            "Contoh: 2/3\n"
-            "- 2 adalah pembilang.\n"
-            "- 3 adalah penyebut."
+            "Cara Mengurangkan Pecahan dengan Penyebut Berbeda\n\n"
+            "Contoh:\n"
+            "3/4 - 1/2\n\n"
+            "Langkah penyelesaian:\n"
+            "1. Cari KPK dari 4 dan 2, yaitu 4.\n"
+            "2. Samakan penyebut kedua pecahan.\n"
+            "   3/4 tetap 3/4.\n"
+            "   1/2 menjadi 2/4.\n"
+            "3. Kurangkan pembilangnya.\n"
+            "   3/4 - 2/4 = 1/4.\n\n"
+            "Jadi, hasil pengurangannya adalah 1/4."
         )
 
-    # 3. Pengertian pecahan
+    # 4. Penjumlahan pecahan
     if any(kata in teks for kata in [
-        "apa itu pecahan", "pengertian pecahan",
-        "arti pecahan", "maksud pecahan"
+        "penjumlahan",
+        "menjumlahkan",
+        "ditambah",
+        "tambah pecahan",
     ]):
         return (
-            "Pecahan adalah bilangan yang menyatakan "
-            "bagian dari suatu keseluruhan.\n\n"
+            "Cara Menjumlahkan Pecahan dengan Penyebut Berbeda\n\n"
+            "Contoh:\n"
+            "1/2 + 1/3\n\n"
+            "Langkah penyelesaian:\n"
+            "1. Cari KPK dari 2 dan 3, yaitu 6.\n"
+            "2. Ubah 1/2 menjadi 3/6.\n"
+            "3. Ubah 1/3 menjadi 2/6.\n"
+            "4. Jumlahkan pembilangnya.\n"
+            "   3/6 + 2/6 = 5/6.\n\n"
+            "Jadi, hasil penjumlahannya adalah 5/6."
+        )
+
+    # 5. KPK dan menyamakan penyebut
+    if any(kata in teks for kata in [
+        "kpk",
+        "menyamakan penyebut",
+        "apa itu penyebut berbeda",
+    ]):
+        return (
+            "Apa Itu KPK?\n\n"
+            "KPK adalah Kelipatan Persekutuan Terkecil. "
+            "KPK digunakan untuk membantu menyamakan penyebut pecahan.\n\n"
+            "Contoh mencari KPK dari 2 dan 3:\n"
+            "Kelipatan 2: 2, 4, 6, 8, ...\n"
+            "Kelipatan 3: 3, 6, 9, 12, ...\n\n"
+            "Kelipatan persekutuan terkecilnya adalah 6.\n"
+            "Jadi, KPK dari 2 dan 3 adalah 6."
+        )
+
+    # 6. Pembagian pecahan
+    if any(kata in teks for kata in [
+        "pembagian pecahan",
+        "membagi pecahan",
+        "cara membagi",
+        "apa itu pembagian",
+    ]):
+        return (
+            "Apa Itu Pembagian Pecahan?\n\n"
+            "Pembagian pecahan adalah operasi hitung untuk "
+            "membagi suatu pecahan dengan pecahan lainnya.\n\n"
+            "Contoh:\n"
+            "1/2 : 1/4\n\n"
+            "Langkah penyelesaian:\n"
+            "1. Pertahankan pecahan pertama, yaitu 1/2.\n"
+            "2. Ubah tanda pembagian menjadi perkalian.\n"
+            "3. Balik pecahan kedua menjadi 4/1.\n"
+            "4. Kalikan kedua pecahan.\n"
+            "   1/2 × 4/1 = 4/2 = 2.\n\n"
+            "Jadi, hasil pembagian tersebut adalah 2."
+        )
+
+    # 7. Perkalian pecahan
+    if any(kata in teks for kata in [
+        "perkalian pecahan",
+        "mengalikan pecahan",
+        "cara mengalikan",
+        "apa itu perkalian",
+    ]):
+        return (
+            "Cara Mengalikan Pecahan\n\n"
+            "Contoh:\n"
+            "2/3 × 1/4\n\n"
+            "Langkah penyelesaian:\n"
+            "1. Kalikan pembilang: 2 × 1 = 2.\n"
+            "2. Kalikan penyebut: 3 × 4 = 12.\n"
+            "3. Sederhanakan 2/12 menjadi 1/6.\n\n"
+            "Jadi, hasil perkaliannya adalah 1/6."
+        )
+
+    # 8. Operasi hitung campuran
+    if any(kata in teks for kata in [
+        "operasi campuran",
+        "hitung campuran",
+        "operasi hitung campuran",
+    ]):
+        return (
+            "Operasi Hitung Campuran Pecahan\n\n"
+            "Operasi hitung campuran adalah perhitungan "
+            "yang menggabungkan beberapa operasi matematika.\n\n"
+            "Urutan pengerjaan:\n"
+            "1. Kerjakan operasi dalam tanda kurung terlebih dahulu.\n"
+            "2. Kerjakan perkalian dan pembagian.\n"
+            "3. Kerjakan penjumlahan dan pengurangan.\n\n"
+            "Ingat, kerjakan sesuai urutan operasi tersebut."
+        )
+
+    # 9. Pengertian pecahan
+    if any(kata in teks for kata in [
+        "apa itu pecahan",
+        "pengertian pecahan",
+        "arti pecahan",
+        "maksud pecahan",
+    ]):
+        return (
+            "Apa Itu Pecahan?\n\n"
+            "Pecahan adalah bilangan yang menyatakan bagian "
+            "dari suatu keseluruhan.\n\n"
             "Contoh: 1/2 artinya satu dari dua bagian "
             "yang sama besar."
         )
 
-    # 4. Jenis pecahan
+    # 10. Jenis-jenis pecahan
     if any(kata in teks for kata in [
-        "jenis pecahan", "macam pecahan",
-        "pecahan biasa", "pecahan campuran"
+        "jenis pecahan",
+        "macam pecahan",
+        "pecahan biasa",
+        "pecahan campuran",
     ]):
         return (
-            "Ada beberapa jenis pecahan:\n\n"
+            "Jenis-Jenis Pecahan\n\n"
             "1. Pecahan biasa, contohnya 2/3.\n"
             "2. Pecahan campuran, contohnya 1 1/2.\n"
             "3. Pecahan desimal, contohnya 0,5.\n"
             "4. Persen, contohnya 50%."
         )
 
-    # 5. Pecahan senilai
+    # 11. Pembilang dan penyebut
     if any(kata in teks for kata in [
-        "pecahan senilai", "nilai sama",
-        "pecahan yang sama"
+        "pembilang",
+        "penyebut",
+        "angka atas",
+        "angka bawah",
     ]):
         return (
-            "Pecahan senilai adalah pecahan yang "
-            "memiliki nilai sama meskipun angkanya berbeda.\n\n"
+            "Pembilang dan Penyebut\n\n"
+            "Pembilang adalah angka yang berada di bagian atas "
+            "pecahan.\n"
+            "Penyebut adalah angka yang berada di bagian bawah "
+            "pecahan.\n\n"
+            "Contoh: 2/3\n"
+            "- 2 adalah pembilang.\n"
+            "- 3 adalah penyebut."
+        )
+
+    # 12. Pecahan senilai
+    if "pecahan senilai" in teks or "nilai sama" in teks:
+        return (
+            "Pecahan Senilai\n\n"
+            "Pecahan senilai adalah pecahan yang memiliki nilai "
+            "sama meskipun pembilang dan penyebutnya berbeda.\n\n"
             "Contoh:\n"
-            "1/2 = 2/4 = 3/6\n\n"
+            "1/2 = 2/4 = 3/6.\n\n"
             "Ketiganya memiliki nilai yang sama."
         )
 
-    # 6. Menyederhanakan pecahan
+    # 13. Menyederhanakan pecahan
     if any(kata in teks for kata in [
-        "menyederhanakan", "sederhanakan pecahan",
-        "menyederhanakan pecahan"
+        "menyederhanakan",
+        "sederhanakan pecahan",
     ]):
         return (
-            "Menyederhanakan pecahan berarti membuat "
-            "angka pembilang dan penyebut menjadi lebih kecil "
-            "tanpa mengubah nilainya.\n\n"
+            "Cara Menyederhanakan Pecahan\n\n"
+            "Pecahan disederhanakan dengan membagi pembilang "
+            "dan penyebut menggunakan FPB.\n\n"
             "Contoh:\n"
             "4/8\n"
             "= (4 : 4)/(8 : 4)\n"
@@ -266,125 +443,29 @@ def jawab_dengan_python(pertanyaan):
             "Jadi, bentuk sederhana dari 4/8 adalah 1/2."
         )
 
-    # 7. KPK dan penyebut
-    if any(kata in teks for kata in [
-        "kpk", "menyamakan penyebut",
-        "penyebut berbeda", "penyebutnya berbeda"
-    ]):
-        return (
-            "KPK adalah Kelipatan Persekutuan Terkecil.\n\n"
-            "KPK digunakan untuk menyamakan penyebut "
-            "ketika menjumlahkan atau mengurangkan pecahan.\n\n"
-            "Contoh KPK dari 2 dan 3:\n"
-            "Kelipatan 2: 2, 4, 6, 8, ...\n"
-            "Kelipatan 3: 3, 6, 9, 12, ...\n\n"
-            "Jadi, KPK dari 2 dan 3 adalah 6."
-        )
-
-    # 8. Penjumlahan
-    if any(kata in teks for kata in [
-        "penjumlahan", "menjumlahkan",
-        "ditambah", "tambah pecahan"
-    ]):
-
-        return (
-            "Cara menjumlahkan pecahan:\n\n"
-            "1. Periksa penyebut kedua pecahan.\n"
-            "2. Jika berbeda, samakan penyebutnya.\n"
-            "3. Jumlahkan pembilangnya.\n"
-            "4. Sederhanakan hasil jika memungkinkan.\n\n"
-            "Contoh:\n"
-            "1/2 + 1/3\n"
-            "= 3/6 + 2/6\n"
-            "= 5/6"
-        )
-
-    # 9. Pengurangan
-    if any(kata in teks for kata in [
-        "pengurangan", "mengurangkan",
-        "dikurangi", "kurang pecahan"
-    ]):
-        return (
-            "Cara mengurangkan pecahan:\n\n"
-            "1. Samakan penyebut jika berbeda.\n"
-            "2. Kurangkan pembilangnya.\n"
-            "3. Sederhanakan hasilnya.\n\n"
-            "Contoh:\n"
-            "3/4 - 1/4\n"
-            "= 2/4\n"
-            "= 1/2"
-        )
-
-    # 10. Perkalian
-    if any(kata in teks for kata in [
-        "perkalian", "mengalikan",
-        "dikali", "kali pecahan"
-    ]):
-        return (
-            "Cara mengalikan pecahan:\n\n"
-            "1. Kalikan pembilang dengan pembilang.\n"
-            "2. Kalikan penyebut dengan penyebut.\n"
-            "3. Sederhanakan hasilnya.\n\n"
-            "Contoh:\n"
-            "1/2 x 2/3\n"
-            "= (1 x 2)/(2 x 3)\n"
-            "= 2/6\n"
-            "= 1/3"
-        )
-
-    # 11. Pembagian
-    if any(kata in teks for kata in [
-        "pembagian", "membagi",
-        "dibagi", "bagi pecahan"
-    ]):
-        return (
-            "Cara membagi pecahan:\n\n"
-            "1. Biarkan pecahan pertama.\n"
-            "2. Ubah pembagian menjadi perkalian.\n"
-            "3. Balik posisi pembilang dan penyebut "
-            "pecahan kedua.\n"
-            "4. Kalikan kedua pecahan.\n\n"
-            "Contoh:\n"
-            "1/2 : 1/4\n"
-            "= 1/2 x 4/1\n"
-            "= 4/2\n"
-            "= 2"
-        )
-
-    # 12. Operasi campuran
-    if any(kata in teks for kata in [
-        "operasi campuran", "hitung campuran",
-        "operasi hitung campuran"
-    ]):
-        
-        return (
-            "Operasi hitung campuran adalah soal yang "
-            "memiliki lebih dari satu jenis operasi.\n\n"
-            "Urutan pengerjaan:\n"
-            "1. Kerjakan bagian dalam tanda kurung.\n"
-            "2. Kerjakan perkalian dan pembagian.\n"
-            "3. Kerjakan penjumlahan dan pengurangan.\n\n"
-            "Kerjakan secara berurutan sesuai aturan operasi."
-        )
-
-    # 13. Pertanyaan belum dikenali
+    # 14. Pertanyaan di luar materi
     return (
-        "Hai! Aku Pecahania, teman belajarmu. 🌷\n\n"
-        "Aku bisa membantu kamu mempelajari:\n"
-        "- Pengertian dan jenis pecahan.\n"
-        "- Pembilang dan penyebut.\n"
-        "- Pecahan senilai.\n"
-        "- Menyederhanakan pecahan.\n"
-        "- KPK dan menyamakan penyebut.\n"
-        "- Penjumlahan dan pengurangan.\n"
-        "- Perkalian dan pembagian.\n"
-        "- Operasi hitung campuran.\n\n"
-        "Coba tanyakan salah satu materi tersebut, ya!"
+        "Hai! Aku Pecahania, teman belajarmu! 🌷\n\n"
+        "Aku bisa membantu kamu mempelajari operasi bilangan pecahan, "
+        "seperti:\n"
+        "1. Pengertian dan jenis-jenis pecahan.\n"
+        "2. Pembilang dan penyebut.\n"
+        "3. Pecahan senilai dan menyederhanakan pecahan.\n"
+        "4. KPK dan menyamakan penyebut.\n"
+        "5. Penjumlahan dan pengurangan pecahan.\n"
+        "6. Perkalian dan pembagian pecahan.\n"
+        "7. Operasi hitung campuran.\n\n"
+        "Yuk, tanyakan sesuatu tentang pecahan!"
     )
 
 
+# ==========================================
+# 8. ENDPOINT TANYA JAWAB
+# ==========================================
+
 @app.post("/tanya")
 def tanya_pecahan(data: Pertanyaan):
+
     pertanyaan = data.pesan.strip()
 
     if not pertanyaan:
@@ -401,4 +482,6 @@ def tanya_pecahan(data: Pertanyaan):
 
     balasan = jawab_dengan_python(pertanyaan)
 
-    return {"balasan": balasan}
+    return {
+        "balasan": balasan
+    }

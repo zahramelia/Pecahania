@@ -241,16 +241,30 @@
   margin-top: 38px;
 }
 
+
 .feature-card {
+  width: 100%;
   padding: 30px 22px;
+  border: 2px solid #F0E5F5;
   border-radius: 23px;
   background: var(--white);
   box-shadow: var(--shadow);
   transition: 0.2s;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 1;
 }
 
 .feature-card:hover {
   transform: translateY(-5px);
+  border-color: #DCC7FF;
+  box-shadow: 0 12px 30px rgba(110, 85, 130, 0.13);
 }
 
 .feature-card span {
@@ -266,6 +280,11 @@
 .feature-card p {
   color: var(--muted);
   line-height: 1.6;
+}
+
+.feature-card b {
+  margin-top: 12px;
+  color: #9272B5;
 }
 
 /* DASHBOARD DAN MATERI */
@@ -1096,4 +1115,15 @@ footer {
   .ai-input-area {
     flex-direction: column;
   }
+}
+
+.pesan-ai {
+  width: fit-content;
+  max-width: 85%;
+  margin: 10px auto 10px 0;
+  padding: 13px 17px;
+  border-radius: 17px 17px 17px 3px;
+  background: #B8E6D0;
+  color: #426B56;
+  line-height: 1.7;
 }
