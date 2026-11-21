@@ -1,12 +1,34 @@
 
+from pathlib import Path
 import re
 import math
+import os
 from fractions import Fraction
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from dotenv import load_dotenv
+from openai import OpenAI
+
+# Memuat API Key dari file .env
+load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
+
+# Pengaturan DeepSeek
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
+
+deepseek_client = None
+
+if DEEPSEEK_API_KEY:
+    deepseek_client = OpenAI(
+        api_key=DEEPSEEK_API_KEY,
+        base_url="https://api.deepseek.com"
+    )
+if deepseek_client:
+    print("DeepSeek API Key berhasil dimuat.")
+else:
+    print("DeepSeek API Key belum ditemukan.")
 
 # ==========================================
 # 1. PENGATURAN APLIKASI
@@ -232,7 +254,51 @@ def jawab_soal_cerita(pertanyaan):
 
     return None
 
+# ==========================================
+# ASISTEN AI DEEPSEEK
+# ==========================================
 
+
+def jawab_dengan_deepseek(pertanyaan):
+    if deepseek_client is None:
+        return None
+
+    try:
+        response = deepseek_client.chat.completions.create(
+            model="deepseek-flash",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Kamu adalah Pecahania, tutor matematika "
+                        "untuk siswa SMP. "
+                        "Fokus hanya pada materi operasi bilangan "
+                        "pecahan. "
+                        "Gunakan bahasa Indonesia yang sederhana, "
+                        "ramah, dan mudah dipahami. "
+                        "Jelaskan penyelesaian secara bertahap. "
+                        "Berikan contoh jika diperlukan. "
+                        "Jika pertanyaan di luar materi pecahan, "
+                        "arahkan siswa kembali ke materi pecahan. "
+                        "Jangan mengarang hasil perhitungan."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": pertanyaan
+                }
+            ],
+            max_tokens=400,
+            temperature=0.3,
+            extra_body={"thinking": {"type": "disabled"}}
+        )
+
+        return response.choices[0].message.content
+
+    except Exception as e:
+        print("Kesalahan DeepSeek:", e)
+        return None
+    
 # ==========================================
 # 7. FUNGSI UTAMA ASISTEN PECAHANIA
 # ==========================================
@@ -443,21 +509,34 @@ def jawab_dengan_python(pertanyaan):
             "Jadi, bentuk sederhana dari 4/8 adalah 1/2."
         )
 
-    # 14. Pertanyaan di luar materi
+    # 14. Pertanyaan yang belum dikenali
+    return None
+
+# ==========================================
+# 8. MENGGABUNGKAN PYTHON DAN DEEPSEEK
+# ==========================================
+
+def jawab_pecahania(pertanyaan):
+
+    # 1. Coba jawab menggunakan Python
+    jawaban_python = jawab_dengan_python(pertanyaan)
+
+    if jawaban_python:
+        return jawaban_python
+
+    # 2. Jika belum dikenali, coba DeepSeek
+    jawaban_deepseek = jawab_dengan_deepseek(pertanyaan)
+
+    if jawaban_deepseek:
+        return jawaban_deepseek
+
+    # 3. Jika DeepSeek tidak tersedia
     return (
         "Hai! Aku Pecahania, teman belajarmu! 🌷\n\n"
-        "Aku bisa membantu kamu mempelajari operasi bilangan pecahan, "
-        "seperti:\n"
-        "1. Pengertian dan jenis-jenis pecahan.\n"
-        "2. Pembilang dan penyebut.\n"
-        "3. Pecahan senilai dan menyederhanakan pecahan.\n"
-        "4. KPK dan menyamakan penyebut.\n"
-        "5. Penjumlahan dan pengurangan pecahan.\n"
-        "6. Perkalian dan pembagian pecahan.\n"
-        "7. Operasi hitung campuran.\n\n"
-        "Yuk, tanyakan sesuatu tentang pecahan!"
+        "Aku bisa membantu mempelajari operasi bilangan pecahan. "
+        "Silakan tanyakan tentang penjumlahan, pengurangan, "
+        "perkalian, atau pembagian pecahan."
     )
-
 
 # ==========================================
 # 8. ENDPOINT TANYA JAWAB
@@ -480,7 +559,7 @@ def tanya_pecahan(data: Pertanyaan):
             detail="Pertanyaan terlalu panjang."
         )
 
-    balasan = jawab_dengan_python(pertanyaan)
+    balasan = jawab_pecahania(pertanyaan)
 
     return {
         "balasan": balasan
