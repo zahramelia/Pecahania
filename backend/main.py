@@ -307,6 +307,46 @@ def jawab_dengan_python(pertanyaan):
 
     teks = pertanyaan.lower().strip()
 
+    # Mengenali soal cerita tentang bagian kue
+    pola_total = re.search(
+        r"(?:dipotong|dibagi)\s+menjadi\s+(\d+)\s+bagian",
+        teks
+    )
+
+    pola_dimakan = re.search(
+        r"(\d+)\s+bagian\s+dimakan",
+        teks
+    )
+
+    pola_memakan = re.search(
+        r"(?:memakan|makan)\s+(\d+)\s+bagian",
+        teks
+    )
+
+    if pola_total and (pola_dimakan or pola_memakan):
+        total = int(pola_total.group(1))
+
+        if pola_dimakan:
+            dimakan = int(pola_dimakan.group(1))
+        else:
+            dimakan = int(pola_memakan.group(1))
+
+        if total > 0 and 0 <= dimakan <= total:
+            sisa = total - dimakan
+
+            return (
+                "Yuk, kita kerjakan bersama!\n\n"
+                "Diketahui:\n"
+                f"- Jumlah seluruh bagian kue = {total}.\n"
+                f"- Bagian yang dimakan = {dimakan}.\n\n"
+                "Penyelesaian:\n"
+                f"1. Kurangkan seluruh bagian dengan bagian yang dimakan.\n"
+                f"   {total} - {dimakan} = {sisa}.\n"
+                f"2. Bagian yang tersisa adalah {sisa} dari {total} bagian.\n"
+                f"3. Pecahan sisanya = {sisa}/{total}.\n\n"
+                f"Jadi, kue yang tersisa adalah {sisa}/{total}."
+            )
+
     # 1. Mengenali soal cerita
     hasil_cerita = jawab_soal_cerita(pertanyaan)
 
